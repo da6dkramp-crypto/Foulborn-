@@ -63,7 +63,7 @@ nav a:hover{color:var(--y)}
 .gig h3{font-size:28px}
 .gig p{margin:6px 0 0;color:var(--mut);max-width:64ch}
 .teaser{margin-top:18px;max-width:300px}.teaser-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left}.teaser-btn img{display:block;width:100%}.teaser-btn span{display:block;padding:10px 0 2px;font-family:"Special Elite","Courier New",monospace;font-size:18px;color:var(--y);text-decoration:underline}.teaser video{display:block;width:100%;background:#000}
-.fetus{position:relative;background:radial-gradient(closest-side,rgba(255,212,0,.16),transparent 72%);margin:10px auto 2px;width:min(340px,82vw);height:min(380px,92vw)}.fetus img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.fetus model-viewer{position:absolute;inset:0;width:100%;height:100%;--poster-color:transparent;background:transparent}
+.fetus{position:relative;background:radial-gradient(closest-side,rgba(255,212,0,.16),transparent 72%);margin:10px auto 2px;width:min(340px,82vw);height:min(380px,92vw)}.fetus-switch{display:flex;gap:6px;justify-content:center;margin:2px auto 12px}.fetus-switch button{font:inherit;font-size:11px;padding:3px 12px;border-radius:999px;border:1px solid #ffd400;background:transparent;color:#fff;cursor:pointer}.fetus-switch button.active{background:#ffd400;color:#111;font-weight:bold}.fetus img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.fetus model-viewer{position:absolute;inset:0;width:100%;height:100%;--poster-color:transparent;background:transparent}
 
 .badge{font-family:"Barlow Condensed";font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:15px;padding:7px 16px;white-space:nowrap;background:var(--red);color:#fff}
 .badge.done{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
@@ -398,6 +398,30 @@ document.getElementById("taskarice-play").onclick=function(){
   var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){io.disconnect();load();}},{rootMargin:"200px"});
   io.observe(box);
  }else load();
+})();
+</script>
+<script>
+(function(){
+ var box=document.getElementById("fetus-box");if(!box)return;
+ var sw=document.createElement("div");sw.className="fetus-switch";
+ sw.innerHTML='<button id="sw-cerny" class="active">\u010cern\u00fd</button><button id="sw-zluty">\u017dlut\u00fd</button>';
+ box.after(sw);
+ var mv=null,blackSrc=null,yellowSrc=null,current="cerny";
+ function toSrc(data){var bin=atob(data.split(",")[1]),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([bytes],{type:"model/gltf-binary"}));}
+ function apply(stav){
+  current=stav;
+  document.getElementById("sw-cerny").classList.toggle("active",stav==="cerny");
+  document.getElementById("sw-zluty").classList.toggle("active",stav==="zluty");
+  if(!mv)return;
+  if(stav==="zluty"){
+   if(yellowSrc){mv.setAttribute("exposure","1.0");mv.setAttribute("src",yellowSrc);mv.setAttribute("alt","Fetus \u2014 \u017elut\u00fd maskot Foulborn");}
+   else{var sc=document.createElement("script");sc.src="fetus-zluty.js";sc.onload=function(){if(window.FETUS_ZLUTY){yellowSrc=toSrc(window.FETUS_ZLUTY);if(current==="zluty")apply("zluty");}};document.body.appendChild(sc);}
+  }else if(blackSrc){mv.setAttribute("exposure","1.6");mv.setAttribute("src",blackSrc);mv.setAttribute("alt","Fetus \u2014 \u010dern\u00fd maskot Foulborn");}
+ }
+ document.getElementById("sw-cerny").onclick=function(){apply("cerny")};
+ document.getElementById("sw-zluty").onclick=function(){apply("zluty")};
+ var obs=new MutationObserver(function(){var v=box.querySelector("model-viewer");if(v&&!mv){mv=v;blackSrc=v.getAttribute("src");if(current!=="cerny")apply(current);}});
+ obs.observe(box,{childList:true});
 })();
 </script>
 </body>
