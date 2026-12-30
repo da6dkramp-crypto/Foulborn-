@@ -169,7 +169,11 @@ body,.btn,nav a,h1,h2,h3,p,a,button{font-family:"Special Elite","Courier New",mo
 .game .play{background:var(--y);color:#111;border:0;padding:14px 38px;font-size:20px;text-transform:lowercase;cursor:pointer}
 .game .play:hover{background:#ffe95c}
 .game .play[disabled]{opacity:.65;cursor:wait}
-.game .frame{margin-top:20px}
+.game .closebar{position:sticky;top:66px;z-index:40;display:flex;justify-content:flex-end;padding:10px 0;background:var(--ink2)}
+.game .closebar[hidden]{display:none}
+.game .close{background:var(--red);color:#fff;border:0;padding:14px 30px;font-size:20px;text-transform:lowercase;cursor:pointer}
+.game .close:hover{background:#ff4433}
+.game .frame{margin-top:8px}
 .game iframe{display:block;width:100%;height:min(82vh,760px);height:min(82dvh,760px);border:1px solid var(--line);background:#000}
 @media(max-width:860px){.game iframe{height:78vh;height:78dvh}.games{gap:44px}}
 </style>
@@ -341,12 +345,14 @@ body,.btn,nav a,h1,h2,h3,p,a,button{font-family:"Special Elite","Courier New",mo
 <h3>deathmatch</h3>
 <p>Být frontmanem v kapele, která je plná omylem narozených, je někdy těžké. Uvolněte se s Honzou.</p>
 <button class="play" id="play-deathmatch" type="button">▶ Hrát</button>
+<div class="closebar" id="closebar-deathmatch" hidden><button class="close" id="close-deathmatch" type="button">✕ Zavřít hru</button></div>
 <div class="frame" id="frame-deathmatch"></div>
 </article>
 <article class="game">
 <h3>na zkoušku</h3>
 <p>Dostanou se kluci včas na zkoušku? Pomoz jim</p>
 <button class="play" id="play-n" type="button">▶ Hrát</button>
+<div class="closebar" id="closebar-n" hidden><button class="close" id="close-n" type="button">✕ Zavřít hru</button></div>
 <div class="frame" id="frame-n"></div>
 </article>
 </div>
@@ -481,31 +487,57 @@ document.getElementById("taskarice-play").onclick=function(){
   f.title=title;f.setAttribute("allow","autoplay; fullscreen");f.setAttribute("allowfullscreen","");
   box.appendChild(f);return f;
  }
- var btnD=document.getElementById("play-deathmatch");
+ var games={
+  deathmatch:{btn:document.getElementById("play-deathmatch"),bar:document.getElementById("closebar-deathmatch"),close:document.getElementById("close-deathmatch"),box:document.getElementById("frame-deathmatch"),gen:0,url:null},
+  n:{btn:document.getElementById("play-n"),bar:document.getElementById("closebar-n"),close:document.getElementById("close-n"),box:document.getElementById("frame-n"),gen:0,url:null}
+ };
+ function closeGame(key,focus){
+  var g=games[key];if(!g)return;
+  g.gen++;
+  var f=g.box.querySelector("iframe");
+  if(f){try{f.src="about:blank";}catch(e){}f.remove();}
+  g.box.innerHTML="";
+  if(g.url){try{URL.revokeObjectURL(g.url);}catch(e){}g.url=null;}
+  g.bar.hidden=true;
+  g.btn.hidden=false;g.btn.disabled=false;g.btn.textContent="▶ Hrát";
+  if(focus){g.btn.scrollIntoView({block:"center"});g.btn.focus({preventScroll:true});}
+ }
+ function openGame(key){
+  Object.keys(games).forEach(function(k){if(k!==key)closeGame(k,false);});
+  var g=games[key];stopSiteAudio();g.bar.hidden=false;
+ }
+ games.deathmatch.close.onclick=function(){closeGame("deathmatch",true);};
+ games.n.close.onclick=function(){closeGame("n",true);};
+ var btnD=games.deathmatch.btn;
  if(btnD)btnD.onclick=function(){
-  stopSiteAudio();btnD.disabled=true;
+  openGame("deathmatch");btnD.disabled=true;
+  var gen=++games.deathmatch.gen;
   var parts=["hra-deathmatch-1.txt","hra-deathmatch-2.txt","hra-deathmatch-3.txt","hra-deathmatch-4.txt","hra-deathmatch-5.txt","hra-deathmatch-6.txt"],texts=[],i=0;
   function next(){
+   if(gen!==games.deathmatch.gen)return;
    if(i>=parts.length){
     var blob=new Blob(texts,{type:"text/html;charset=utf-8"});
-    var f=makeFrame(document.getElementById("frame-deathmatch"),"Foulborn deathmatch");
-    f.src=URL.createObjectURL(blob);
-    btnD.remove();f.focus();return;
+    var f=makeFrame(games.deathmatch.box,"Foulborn deathmatch");
+    games.deathmatch.url=URL.createObjectURL(blob);
+    f.src=games.deathmatch.url;
+    btnD.hidden=true;btnD.disabled=false;btnD.textContent="▶ Hrát";f.focus();return;
    }
    btnD.textContent="Načítám… "+Math.round(i/parts.length*100)+" %";
    fetch(parts[i]).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();}).then(function(t){
+    if(gen!==games.deathmatch.gen)return;
     texts.push(t);i++;next();
    }).catch(function(){
+    if(gen!==games.deathmatch.gen)return;
     btnD.disabled=false;btnD.textContent="▶ Hrát znovu — načtení se nepovedlo";
    });
   }
   next();
  };
- var btnN=document.getElementById("play-n");
+ var btnN=games.n.btn;
  if(btnN)btnN.onclick=function(){
-  stopSiteAudio();
-  var f=makeFrame(document.getElementById("frame-n"),"Foulborn — na zkoušku");
-  f.src="hra-n.html";btnN.remove();f.focus();
+  openGame("n");
+  var f=makeFrame(games.n.box,"Foulborn — na zkoušku");
+  f.src="hra-n.html";btnN.hidden=true;f.focus();
  };
 })();
 </script>
